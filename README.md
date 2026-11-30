@@ -1,8 +1,8 @@
-# Shadow Maze
+# Where You Where
 
 A browser-based stealth game for an Artificial Intelligence in Game Programming course. Recover the lab key, trigger the alarm, and find a route past two AI hunters. The current progress build is **0.5**.
 
-![Shadow Maze at the moment the alarm opens the exit and brings in the orange hunter](docs/gameplay.png)
+![Where You Where at the moment the alarm opens the exit and brings in the orange hunter](docs/gameplay.png)
 
 ## Run locally
 

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const { algorithms, maze, search, step, terrainCost, visibleCells } = window.ShadowSearch;
+  const { algorithms, maze, search, step, terrainCost, visibleCells } = window.MazeSearch;
   const $ = (id) => document.getElementById(id);
   const board = $("board");
   const terrain = { "#": "wall", g: "grass", m: "mud", w: "water" };

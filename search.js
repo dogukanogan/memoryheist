@@ -171,5 +171,5 @@
 
   const api = { algorithms, maze: makeMaze(blueprint), makeMaze, search, step, terrainCost, visibleCells };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else window.ShadowSearch = api;
+  else window.MazeSearch = api;
 })();
