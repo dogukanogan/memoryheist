@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151b">
+  <title>Shadow Maze | Escape the AI Hunter</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="search.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <span class="brand">SHADOW<span>MAZE</span></span>
+      <span class="build">PROGRESS BUILD / 0.5</span>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Escape the AI Hunter</h1>
+        <p>Recover the lab key and break the hunter’s line of sight to escape.</p>
+      </div>
+      <div class="game-layout">
+        <section class="field" aria-labelledby="field-title">
+          <div class="field-bar">
+            <h2 id="field-title">Research facility</h2>
+            <div class="field-status">
+              <span id="hunter-mode"></span>
+              <span id="reserve-mode" hidden></span>
+              <span id="threat" hidden>HUNTER NEAR</span>
+              <span id="key-status">FIND THE KEY</span>
+            </div>
+          </div>
+          <div class="board-frame">
+            <div id="board" role="img" aria-label="Labyrinth"></div>
+            <div id="run-summary" class="run-summary" hidden>
+              <div>
+                <h2 id="run-title"></h2>
+                <p id="run-detail"></p>
+                <button id="retry" type="button">Play again</button>
+              </div>
+            </div>
+          </div>
+          <div class="stamina">
+            <label for="stamina-meter">Sprint</label>
+            <meter id="stamina-meter" min="0" max="8" value="8"></meter>
+            <output id="stamina-count" for="stamina-meter">8 / 8 steps</output>
+            <button id="sprint" type="button" aria-pressed="false">Toggle sprint</button>
+          </div>
+          <div class="direction-pad" role="group" aria-label="Move player">
+            <button type="button" data-move="0,-1" aria-label="Move up">↑</button>
+            <button type="button" data-move="-1,0" aria-label="Move left">←</button>
+            <button type="button" data-move="0,1" aria-label="Move down">↓</button>
+            <button type="button" data-move="1,0" aria-label="Move right">→</button>
+          </div>
+          <div class="field-footer">
+            <div class="legend" aria-label="Maze legend">
+              <span><i class="player-chip"></i>Player</span>
+              <span><i class="hunter-chip"></i>Hunter</span>
+              <span><i class="reserve-chip"></i>Reinforcement</span>
+              <span><i class="key-chip"></i>Key</span>
+              <span><i class="exit-chip"></i>Exit</span>
+              <span><i class="expanded-chip"></i>Expanded</span>
+              <span><i class="frontier-chip"></i>Frontier</span>
+              <span><i class="path-chip"></i>Route</span>
+              <span><i class="sight-chip"></i>Sight</span>
+            </div>
+            <div class="legend" aria-label="Terrain movement costs">
+              <span><i class="floor-chip"></i>Floor 1</span>
+              <span><i class="grass-chip"></i>Grass 1</span>
+              <span><i class="mud-chip"></i>Mud 3</span>
+              <span><i class="water-chip"></i>Water 5</span>
+              <span><i class="wall-chip"></i>Wall</span>
+            </div>
+          </div>
+        </section>
+        <aside class="console" aria-label="Hunter controls">
+          <div class="status-line"><span class="signal"></span><span id="status" role="status"></span></div>
+          <h2>Hunter algorithm</h2>
+          <div id="algorithms" class="algorithms" role="group" aria-label="Hunter algorithm"></div>
+          <p id="algorithm-rule" class="muted"></p>
+          <div class="metrics-heading">
+            <h2 id="search-heading">Hunter route</h2>
+            <label class="toggle"><input id="overlay" type="checkbox" checked> Show search</label>
+          </div>
+          <dl class="metrics">
+            <div><dt>Expanded</dt><dd id="expanded"></dd></div>
+            <div><dt>Steps</dt><dd id="steps"></dd></div>
+            <div><dt>Path cost</dt><dd id="cost"></dd></div>
+            <div><dt>Runtime</dt><dd id="time"></dd></div>
+          </dl>
+          <p id="result" class="search-result"></p>
+          <p id="hunter-goal" class="muted"></p>
+          <div class="actions">
+            <button id="pause" type="button">Pause</button>
+            <button id="restart" type="button">Restart</button>
+          </div>
+          <button id="sight-demo" type="button">Try sight demo</button>
+          <p class="controls"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrow keys<br><kbd>Shift</kbd> Sprint <kbd>P</kbd> Pause <kbd>R</kbd> Restart</p>
+        </aside>
+      </div>
+      <section class="comparison" aria-labelledby="comparison-title">
+        <div class="comparison-head">
+          <div>
+            <h2 id="comparison-title">Algorithm comparison</h2>
+            <p>Freeze the positions and measure five routes from the original hunter to the player. Select a result to preview it.</p>
+          </div>
+          <button id="compare" type="button">Compare current positions</button>
+        </div>
+        <p class="snapshot" id="snapshot"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Algorithm</th><th scope="col">Expanded</th><th scope="col">Steps</th><th scope="col">Path cost</th><th scope="col">Median ms</th><th scope="col">Result</th></tr></thead>
+            <tbody id="comparison-rows"></tbody>
+          </table>
+        </div>
+        <p class="benchmark-note">Runtime is reported per search as the median of 11 batches of 512 runs after warm-up. Expanded counts exclude the goal.</p>
+      </section>
+    </main>
+    <footer>Shadow Maze <span>Artificial Intelligence in Game Programming</span></footer>
+  </div>
+</body>
+</html>
