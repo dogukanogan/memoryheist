@@ -1,23 +1,28 @@
-# Where You Where
+# Memory Heist
 
-A stealth game for an Artificial Intelligence in Game Programming course, in two versions: the final 3D game and the browser prototype it grew from.
+A stealth game set inside a mind whose memories are being stolen, made for an Artificial Intelligence in Game Programming course.
 
-![Two hunters sharing a sighting: one checks the last seen tile, the other cuts off the route](where-you-where-3d/docs/8_teamwork_plan.png)
+![Deniz on the title screen, with his memories circling him](memory-heist/docs/01_title.png)
 
-## Where You Where 3D
+Something is stealing Deniz's memories. You go into his head, find them in the order they happened and carry them back to the heart, while the Forgetting hunts you. Built with Godot 4.8 in [memory-heist](memory-heist/).
 
-One dark vault, played from both sides. Built with Godot 4.8 in [where-you-where-3d](where-you-where-3d/).
+- **Remember:** carry three memories to the heart. Two shades share what they see: one checks your last position, the other cuts off your route.
+- **Protect:** four shades come to steal the memories, each thinking with a different search algorithm. You see only a few tiles around you and the tiles your own search reaches.
 
-- **Guard:** hunt four thieves, each thinking with a different search algorithm. You see only a few tiles around you and the tiles your own search reaches.
-- **Escape:** steal two cores while two hunters share what they see. One checks your last known position, the other cuts off your route.
+BFS, DFS, UCS, Greedy and A* are written by hand. The characters are sculpted from formulas and the sounds are synthesised, so there are no downloaded assets.
 
-BFS, DFS, UCS, Greedy and A* are written by hand and give the same results as the browser version.
-
-| Scanning with A* | Seen by a hunter |
+| The shades' plan | A shade slips through a wall |
 | --- | --- |
-| ![A* scan with its route](where-you-where-3d/docs/3_route.png) | ![A hunter chasing the player](where-you-where-3d/docs/7_seen.png) |
+| ![Routes of both shades seen from above](memory-heist/docs/09_teamwork_plan.png) | ![A pink shade inside a wall](memory-heist/docs/19_slip.png) |
 
-To play, install [Godot 4.8](https://godotengine.org/download), then import `where-you-where-3d/project.godot` and press F5. On a Mac with Godot in Applications, double-click `where-you-where-3d/play.command`. Controls, AI details and test results are in the [3D README](where-you-where-3d/README.md).
+To play, install [Godot 4.8](https://godotengine.org/download), then import `memory-heist/project.godot` and press F5. On a Mac with Godot in Applications, double-click `memory-heist/play.command`. Controls, AI details and test results are in the [game's README](memory-heist/README.md).
+
+## Earlier versions
+
+The project started as Where You Where.
+
+- [where-you-where-3d](where-you-where-3d/): the first 3D version, set in a vault with a guard and a thief.
+- The browser prototype, described below.
 
 # Browser version
 
