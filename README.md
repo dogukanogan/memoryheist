@@ -1,6 +1,27 @@
 # Where You Where
 
-A browser-based stealth game for an Artificial Intelligence in Game Programming course. Recover the lab key, trigger the alarm, and find a route past two AI hunters. The current progress build is **0.8**.
+A stealth game for an Artificial Intelligence in Game Programming course, in two versions: the final 3D game and the browser prototype it grew from.
+
+![Two hunters sharing a sighting: one checks the last seen tile, the other cuts off the route](where-you-where-3d/docs/8_teamwork_plan.png)
+
+## Where You Where 3D
+
+One dark vault, played from both sides. Built with Godot 4.8 in [where-you-where-3d](where-you-where-3d/).
+
+- **Guard:** hunt four thieves, each thinking with a different search algorithm. You see only a few tiles around you and the tiles your own search reaches.
+- **Escape:** steal two cores while two hunters share what they see. One checks your last known position, the other cuts off your route.
+
+BFS, DFS, UCS, Greedy and A* are written by hand and give the same results as the browser version.
+
+| Scanning with A* | Seen by a hunter |
+| --- | --- |
+| ![A* scan with its route](where-you-where-3d/docs/3_route.png) | ![A hunter chasing the player](where-you-where-3d/docs/7_seen.png) |
+
+To play, install [Godot 4.8](https://godotengine.org/download), then import `where-you-where-3d/project.godot` and press F5. On a Mac with Godot in Applications, double-click `where-you-where-3d/play.command`. Controls, AI details and test results are in the [3D README](where-you-where-3d/README.md).
+
+# Browser version
+
+Recover the lab key, trigger the alarm, and find a route past two AI hunters. The current progress build is **0.8**.
 
 ## Run locally
 
