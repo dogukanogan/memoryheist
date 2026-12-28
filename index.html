@@ -3,22 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10151b">
+  <meta name="theme-color" content="#0a111a">
   <title>Where You Where | Escape the AI Hunter</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="search.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="audio.js"></script>
   <script defer src="game.js"></script>
+  <script defer src="sandbox.js"></script>
 </head>
 <body>
   <div class="shell">
     <header class="masthead">
       <span class="brand">WHERE YOU <span>WHERE</span></span>
-      <span class="build">PROGRESS BUILD / 0.5</span>
+      <nav class="mode-menu" aria-label="Game modes">
+        <button id="mode-game" type="button" aria-controls="game-mode" aria-pressed="true">Game Mode</button>
+        <button id="mode-sandbox" type="button" aria-controls="sandbox-mode" aria-pressed="false">Sandbox</button>
+      </nav>
+      <span class="build">BUILD / 0.8</span>
     </header>
-    <main>
-      <div class="intro">
-        <h1>Escape the AI Hunter</h1>
-        <p>Recover the lab key and break the hunter’s line of sight to escape.</p>
+    <main id="game-mode">
+      <div class="intro mission-intro">
+        <div>
+          <h1>Escape the facility</h1>
+          <p>Recover the lab key. Break line of sight. Reach the exit.</p>
+        </div>
+        <button id="mission-sound" type="button" aria-label="Mission sound" aria-pressed="false">Sound off</button>
       </div>
       <div class="game-layout">
         <section class="field" aria-labelledby="field-title">
@@ -32,13 +42,38 @@
             </div>
           </div>
           <div class="board-frame">
-            <div id="board" role="img" aria-label="Labyrinth"></div>
-            <div id="run-summary" class="run-summary" hidden>
-              <div>
-                <h2 id="run-title"></h2>
-                <p id="run-detail"></p>
-                <button id="retry" type="button">Play again</button>
+            <div class="view-controls" aria-label="Facility view">
+              <button id="view-3d" type="button" aria-pressed="false" disabled>3D facility</button>
+              <button id="view-focus" type="button" aria-pressed="false" disabled>Follow cam</button>
+              <button id="view-tactical" type="button" aria-pressed="true">Tactical map</button>
+              <button id="open-lab" type="button">Inspect search</button>
+            </div>
+            <div class="board-stage">
+              <canvas id="facility-scene" role="img" aria-label="3D research facility" hidden></canvas>
+              <div id="board" role="img" aria-label="Labyrinth"></div>
+              <div class="mission-alert" id="mission-alert" aria-hidden="true" hidden>
+                <strong>Lockdown triggered</strong>
+                <span>Lab key secured · Exit unlocked</span>
               </div>
+              <div id="run-summary" class="run-summary" hidden>
+                <div>
+                  <h2 id="run-title"></h2>
+                  <p id="run-detail"></p>
+                  <button id="retry" type="button">Play again</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="replay" class="replay" hidden>
+            <div class="replay-heading">
+              <label for="replay-step">Expansion order</label>
+              <output id="replay-count" for="replay-step"></output>
+            </div>
+            <input id="replay-step" type="range" min="0" max="0" value="0">
+            <div class="replay-actions">
+              <button id="replay-play" type="button">Replay</button>
+              <button id="replay-prev" type="button" aria-label="Previous expansion">−1</button>
+              <button id="replay-next" type="button" aria-label="Next expansion">+1</button>
             </div>
           </div>
           <div class="stamina">
@@ -75,6 +110,13 @@
           </div>
         </section>
         <aside class="console" aria-label="Hunter controls">
+          <section class="mission-brief" aria-labelledby="mission-title">
+            <h2 id="mission-title">Mission objectives</h2>
+            <ol class="mission-objectives">
+              <li id="objective-key"><span aria-hidden="true"></span>Recover the lab key</li>
+              <li id="objective-exit"><span aria-hidden="true"></span>Reach the exit</li>
+            </ol>
+          </section>
           <div class="status-line"><span class="signal"></span><span id="status" role="status"></span></div>
           <h2>Hunter algorithm</h2>
           <div id="algorithms" class="algorithms" role="group" aria-label="Hunter algorithm"></div>
@@ -102,7 +144,7 @@
       <section class="comparison" aria-labelledby="comparison-title">
         <div class="comparison-head">
           <div>
-            <h2 id="comparison-title">Algorithm comparison</h2>
+            <h2 id="comparison-title">Algorithm Lab</h2>
             <p>Freeze the positions and measure five routes from the original hunter to the player. Select a result to preview it.</p>
           </div>
           <button id="compare" type="button">Compare current positions</button>
@@ -116,6 +158,57 @@
         </div>
         <p class="benchmark-note">Runtime is reported per search as the median of 11 batches of 512 runs after warm-up. Expanded counts exclude the goal.</p>
       </section>
+    </main>
+    <main id="sandbox-mode" hidden>
+      <div class="intro">
+        <h1>Sandbox</h1>
+        <p>Edit the facility or start with a blank grid. Run all five searches on your layout.</p>
+      </div>
+      <div class="game-layout">
+        <section class="field" aria-labelledby="sandbox-editor-title">
+          <div class="field-bar sandbox-bar">
+            <h2 id="sandbox-editor-title">Map editor</h2>
+            <div class="sandbox-presets" role="group" aria-label="Map presets">
+              <button id="sandbox-facility" type="button">Load facility</button>
+              <button id="sandbox-blank" type="button">Blank grid</button>
+            </div>
+          </div>
+          <div class="sandbox-tools" role="group" aria-label="Map tools">
+            <button type="button" data-tool="#" aria-pressed="true"><i class="wall-chip"></i> Wall</button>
+            <button type="button" data-tool="." aria-pressed="false"><i class="floor-chip"></i> Floor</button>
+            <button type="button" data-tool="g" aria-pressed="false"><i class="grass-chip"></i> Grass</button>
+            <button type="button" data-tool="m" aria-pressed="false"><i class="mud-chip"></i> Mud</button>
+            <button type="button" data-tool="w" aria-pressed="false"><i class="water-chip"></i> Water</button>
+            <button type="button" data-tool="start" aria-pressed="false"><i class="sandbox-start-chip"></i> Start</button>
+            <button type="button" data-tool="goal" aria-pressed="false"><i class="sandbox-goal-chip"></i> Goal</button>
+          </div>
+          <p id="sandbox-help" class="sandbox-help">Choose a tool, then select a tile. Use arrow keys and Enter on the grid.</p>
+          <div class="sandbox-map-wrap">
+            <div id="sandbox-grid" role="grid" aria-label="Editable sandbox map" aria-describedby="sandbox-help"></div>
+          </div>
+          <div class="sandbox-footer">
+            <output id="sandbox-coords"></output>
+            <div class="legend" aria-label="Search overlay legend">
+              <span><i class="expanded-chip"></i>Expanded</span>
+              <span><i class="frontier-chip"></i>Frontier</span>
+              <span><i class="path-chip"></i>Route</span>
+            </div>
+          </div>
+        </section>
+        <aside class="console sandbox-results" aria-labelledby="sandbox-results-title">
+          <h2 id="sandbox-results-title">Search comparison</h2>
+          <button id="sandbox-run" type="button">Run all five algorithms</button>
+          <p id="sandbox-status" role="status"></p>
+          <div id="sandbox-comparison" hidden>
+            <table aria-label="Sandbox search results">
+              <thead><tr><th scope="col">Algorithm</th><th scope="col">Expanded</th><th scope="col">Steps</th><th scope="col">Cost</th></tr></thead>
+              <tbody id="sandbox-rows"></tbody>
+            </table>
+            <p id="sandbox-preview" class="benchmark-note"></p>
+          </div>
+          <p class="benchmark-note">Movement costs per tile are floor 1, grass 1, mud 3 and water 5.</p>
+        </aside>
+      </div>
     </main>
     <footer>Where You Where <span>Artificial Intelligence in Game Programming</span></footer>
   </div>

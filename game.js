@@ -4,6 +4,9 @@
   const { algorithms, maze, search, step, terrainCost, visibleCells } = window.MazeSearch;
   const $ = (id) => document.getElementById(id);
   const board = $("board");
+  const gameMode = $("game-mode");
+  const stage = board.parentElement;
+  const canvas = $("facility-scene");
   const terrain = { "#": "wall", g: "grass", m: "mud", w: "water" };
   const labels = {
     astar: "A* uses terrain cost so far plus Manhattan distance.",
@@ -69,6 +72,18 @@
   const sprintBudget = 8;
   const walkInterval = 155;
   const sprintInterval = 80;
+  const walkAnimation = 110;
+  const sprintAnimation = 65;
+  const hunterAnimation = 125;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const scene = window.createFacilityScene(canvas, maze, reducedMotion);
+  const audio = window.createMissionAudio();
+  const alert = $("mission-alert");
+  let alertTimer;
+  let lastView = {};
+  const noCells = [];
+  let replayStep = null;
+  let replayTimer;
   const pursuitInterval = 266;
   const alarmInterval = 150;
   const cellAt = (x, y) => y * maze.width + x;
@@ -126,39 +141,110 @@
     }
   }
 
-  function render() {
+  function placeMovingToken(token, cell, duration) {
+    const moved = token.parentElement !== cell;
+    if (!moved && duration) return;
+
+    const from = moved && duration && token.isConnected && !reducedMotion.matches
+      ? token.getBoundingClientRect()
+      : null;
+    for (const animation of token.getAnimations()) animation.cancel();
+    if (!moved) return;
+
+    cell.append(token);
+    if (!from) return;
+
+    // The token belongs to the new tile immediately. Only its visual offset animates.
+    const to = token.getBoundingClientRect();
+    const dx = from.left + from.width / 2 - to.left - to.width / 2;
+    const dy = from.top + from.height / 2 - to.top - to.height / 2;
+    token.animate(
+      [{ translate: dx + "px " + dy + "px" }, { translate: "0px 0px" }],
+      { duration, easing: "ease-out", fill: "backwards" },
+    );
+  }
+
+  function render({ animateMovement = true, playerDuration = walkAnimation } = {}) {
     const { player, hunters, hasKey, phase, algorithm, locked, preview } = state;
     const [primary, reserve] = hunters;
     const { position, mode, sight, target } = primary;
     const route = preview ? snapshot.results[preview] : primary.route;
     const show = Boolean(preview) || $("overlay").checked;
-    const expanded = new Set(route.expanded);
-    const path = new Set(route.path.slice(preview ? 0 : primary.nextStep));
+    if (!preview) {
+      stopReplay();
+      replayStep = null;
+    }
+    const seen = replayStep ?? route.expanded.length;
+    const complete = seen === route.expanded.length;
+    const expanded = new Set(route.expanded.slice(0, seen));
+    const frontier = complete ? route.frontier : new Set();
+    const routePath = complete ? route.path.slice(preview ? 0 : primary.nextStep) : noCells;
+    const path = new Set(routePath);
+    const primarySight = show && !preview ? sight : new Set();
+    const reserveSight = show && !preview && reserve ? reserve.sight : new Set();
+    const goal = show && !preview && mode === "memory" ? target : null;
+    const recent = replayStep > 0 ? route.expanded[replayStep - 1] : null;
     cells.forEach((cell, index) => {
       cell.classList.toggle("expanded", show && expanded.has(index));
-      cell.classList.toggle("frontier", show && route.frontier.has(index));
+      cell.classList.toggle("frontier", show && frontier.has(index));
       cell.classList.toggle("route", show && path.has(index));
-      cell.classList.toggle("sight", show && !preview && sight.has(index));
-      cell.classList.toggle("reserve-sight", show && !preview && Boolean(reserve?.sight.has(index)));
-      cell.classList.toggle("goal", show && !preview && mode === "memory" && index === target);
+      cell.classList.toggle("sight", primarySight.has(index));
+      cell.classList.toggle("reserve-sight", reserveSight.has(index));
+      cell.classList.toggle("goal", index === goal);
+      cell.classList.toggle("recent", index === recent);
     });
     cells[maze.exit].append(tokens.exit);
     if (hasKey) tokens.key.remove();
     else cells[maze.key].append(tokens.key);
-    cells[player].append(tokens.player);
-    cells[position].append(tokens.hunter);
-    if (reserve) cells[reserve.position].append(tokens.reinforcement);
+    placeMovingToken(tokens.player, cells[player], animateMovement ? playerDuration : 0);
+    placeMovingToken(tokens.hunter, cells[position], animateMovement ? hunterAnimation : 0);
+    if (reserve) placeMovingToken(tokens.reinforcement, cells[reserve.position], animateMovement ? hunterAnimation : 0);
     else tokens.reinforcement.remove();
     tokens.exit.classList.toggle("open", hasKey);
     tokens.exit.title = hasKey ? "Exit unlocked" : "Exit locked";
     const reservePosition = reserve ? ", reinforcement " + coordinates(reserve.position) : "";
-    board.setAttribute("aria-label", "Player " + coordinates(player) + ", hunter " + coordinates(position) + reservePosition +
-      ", key " + (hasKey ? "collected" : coordinates(maze.key)) + ", exit " + coordinates(maze.exit));
+    const mapLabel = "Player " + coordinates(player) + ", hunter " + coordinates(position) + reservePosition +
+      ", key " + (hasKey ? "collected" : coordinates(maze.key)) + ", exit " + coordinates(maze.exit);
+    board.setAttribute("aria-label", mapLabel);
+    canvas.setAttribute("aria-label", mapLabel);
     const near = phase === "playing" && hunters.some(({ position }) =>
       Math.abs(player % maze.width - position % maze.width) +
       Math.abs(Math.floor(player / maze.width) - Math.floor(position / maze.width)) <= 4);
+    const detectors = phase === "playing" ? hunters.filter((hunter) => hunter.mode === "chase") : [];
+    const detected = detectors.length > 0;
     $("threat").hidden = !near;
-    board.dataset.threat = near ? "near" : hasKey && phase === "playing" ? "alarm" : "";
+    stage.dataset.threat = detected ? "detected" : near ? "near" : hasKey && phase === "playing" ? "alarm" : "";
+    $("objective-key").dataset.state = hasKey ? "complete" : "active";
+    $("objective-exit").dataset.state = phase === "won" ? "complete" : hasKey ? "active" : "locked";
+    audio.sync(phase, hasKey);
+    if (phase === "playing" && lastView.phase === "ready") audio.cue("start");
+    if (animateMovement && player !== lastView.player && playerDuration === sprintAnimation) audio.cue("sprint");
+    if (hasKey && !lastView.hasKey) {
+      audio.cue("key");
+      if (phase === "playing") {
+        alert.hidden = false;
+        alertTimer = setTimeout(() => { alert.hidden = true; }, 2400);
+      }
+    } else if (detected && !lastView.detected && lastView.phase === "playing") {
+      audio.cue("danger");
+    }
+    if (phase !== "playing") {
+      clearTimeout(alertTimer);
+      alert.hidden = true;
+      if ((phase === "won" || phase === "lost") && phase !== lastView.phase) audio.cue(phase);
+    }
+    lastView = { phase, player, hasKey, detected };
+    scene?.update({
+      phase, preview, hasKey, detectors: detectors.map((hunter) => hunter.reinforcement ? "reinforcement" : "hunter"),
+      show, expanded, frontier, path: routePath,
+      sight: primarySight, reserveSight, goal, recent,
+      routeStart: preview ? snapshot.hunter : position,
+      positions: { player, hunter: position, reinforcement: reserve?.position },
+    }, {
+      player: animateMovement ? playerDuration : 0,
+      hunter: animateMovement ? hunterAnimation : 0,
+      reinforcement: animateMovement ? hunterAnimation : 0,
+    });
     $("key-status").textContent = hasKey ? "ALARM / EXIT OPEN" : "FIND THE KEY";
     $("key-status").classList.toggle("collected", hasKey);
     $("hunter-mode").textContent = (reserve ? "H " : "") + hunterModes[mode].toUpperCase();
@@ -199,7 +285,62 @@
     $("time").textContent = route.ms === 0 ? "—" : ms(route.ms) + " ms";
     $("time").title = route.ms === 0 ? "Below timer resolution" : "Single search runtime";
     $("result").textContent = route.found ? "Route found" : "No route found";
+    $("replay").hidden = !preview;
+    if (preview) {
+      $("replay-step").max = route.expanded.length;
+      $("replay-step").value = seen;
+      $("replay-count").textContent = seen + " / " + route.expanded.length;
+      $("replay-play").textContent = replayTimer === undefined ? "Replay" : "Pause replay";
+      $("replay-play").disabled = route.expanded.length === 0;
+      $("replay-prev").disabled = seen === 0;
+      $("replay-next").disabled = complete;
+    }
     renderComparisonState();
+  }
+
+  function stopReplay() {
+    clearInterval(replayTimer);
+    replayTimer = undefined;
+  }
+
+  function showPreview(id) {
+    stopReplay();
+    replayStep = null;
+    state.preview = id;
+    render();
+  }
+
+  function scrubReplay(step) {
+    stopReplay();
+    replayStep = step;
+    render();
+  }
+
+  function setCamera(view) {
+    const enabled = Boolean(view !== "tactical" && scene);
+    $("view-3d").setAttribute("aria-pressed", enabled && view === "wide");
+    $("view-focus").setAttribute("aria-pressed", enabled && view === "follow");
+    $("view-tactical").setAttribute("aria-pressed", !enabled);
+    canvas.hidden = !enabled;
+    board.hidden = enabled;
+    scene?.setFollow(view === "follow");
+    scene?.setActive(enabled);
+  }
+
+  function setMode(sandbox) {
+    if (sandbox && !gameMode.hidden) {
+      if (state.phase === "playing") togglePause();
+      if (replayTimer !== undefined) {
+        stopReplay();
+        render();
+      }
+    }
+    gameMode.hidden = sandbox;
+    $("sandbox-mode").hidden = !sandbox;
+    $("mode-game").setAttribute("aria-pressed", !sandbox);
+    $("mode-sandbox").setAttribute("aria-pressed", sandbox);
+    audio.sync(sandbox ? "paused" : state.phase, state.hasKey);
+    scene?.setActive(!sandbox && !canvas.hidden);
   }
 
   function renderComparisonState() {
@@ -246,8 +387,7 @@
         } else if (state.phase === "playing") {
           togglePause();
         }
-        state.preview = id;
-        render();
+        showPreview(id);
       });
       header.append(button);
       row.append(header);
@@ -335,7 +475,7 @@
       scheduleHunter(reserve, 1_100);
     }
     if (canPlay()) state.hunters.forEach(updateHunter);
-    render();
+    render({ playerDuration: sprint ? sprintAnimation : walkAnimation });
   }
 
   function driveMovement() {
@@ -404,7 +544,7 @@
     };
     compare();
     updateHunter(state.hunters[0]);
-    render();
+    render({ animateMovement: false });
   }
 
   $("overlay").addEventListener("change", () => {
@@ -427,6 +567,43 @@
     compare();
     render();
   });
+  $("open-lab").addEventListener("click", () => {
+    compare();
+    showPreview(state.algorithm);
+    $("replay-step").focus();
+  });
+  $("view-3d").addEventListener("click", () => setCamera("wide"));
+  $("view-focus").addEventListener("click", () => setCamera("follow"));
+  const soundButton = $("mission-sound");
+  soundButton.disabled = !audio.available;
+  soundButton.addEventListener("click", async () => {
+    soundButton.disabled = true;
+    const enabled = await audio.toggle();
+    soundButton.setAttribute("aria-pressed", enabled);
+    soundButton.textContent = enabled ? "Sound on" : "Sound off";
+    soundButton.disabled = false;
+  });
+  $("view-tactical").addEventListener("click", () => setCamera("tactical"));
+  $("mode-game").addEventListener("click", () => setMode(false));
+  $("mode-sandbox").addEventListener("click", () => setMode(true));
+  const scrubber = $("replay-step");
+  scrubber.addEventListener("input", () => scrubReplay(scrubber.valueAsNumber));
+  $("replay-prev").addEventListener("click", () => scrubReplay(scrubber.valueAsNumber - 1));
+  $("replay-next").addEventListener("click", () => scrubReplay(scrubber.valueAsNumber + 1));
+  $("replay-play").addEventListener("click", () => {
+    if (replayTimer !== undefined) {
+      stopReplay();
+    } else {
+      const total = Number(scrubber.max);
+      if (replayStep === null || replayStep === total) replayStep = 0;
+      replayTimer = setInterval(() => {
+        replayStep++;
+        if (replayStep === total) stopReplay();
+        render();
+      }, 65);
+    }
+    render();
+  });
   document.querySelectorAll("[data-move]").forEach((button) => {
     const direction = button.dataset.move.split(",").map(Number);
     const pointerKey = (event) => "pointer:" + event.pointerId;
@@ -443,8 +620,9 @@
     });
   });
   document.addEventListener("keydown", (event) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    if (gameMode.hidden || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
     const key = event.key.toLowerCase();
+    if (event.target === scrubber && key.startsWith("arrow")) return;
     if (moves[key]) {
       event.preventDefault();
       if (!event.repeat) holdDirection(key, moves[key]);
@@ -458,6 +636,7 @@
     }
   });
   document.addEventListener("keyup", (event) => {
+    if (gameMode.hidden) return;
     const key = event.key.toLowerCase();
     releaseDirection(key);
     if (key === "shift" && !event.getModifierState("Shift")) {
@@ -474,4 +653,7 @@
   });
 
   reset();
+  $("view-3d").disabled = !scene;
+  $("view-focus").disabled = !scene;
+  setCamera(scene ? "wide" : "tactical");
 })();
