@@ -1,6 +1,6 @@
 # Where You Where 3D
 
-Final build, made with Godot 4.8. The browser version in the parent folder is separate and unchanged.
+The first 3D version, made with Godot 4.8. The final game that grew out of it is [Memory Heist](../memory-heist/).
 
 One dark vault, played from both sides:
 

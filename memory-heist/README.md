@@ -8,41 +8,72 @@ Open `project.godot` in Godot 4.8 and press F5. On a Mac with Godot in Applicati
 
 ## Two modes
 
-- **1 Remember:** find Deniz's memories in the order they happened (6, 9 and 12 years old) and carry them to the heart one at a time. Two shades hunt you. A touch costs one clarity and sends the memory back. You have three.
-- **2 Protect:** four shades come one after another, each thinking with a different search. A shade takes one memory at a time to a rift. Catch it before it delivers two. Each shade is faster and runs longer than the last. The first three can also slip through a wall twice when you get close. You see only a few tiles, plus the tiles your own search reaches.
+**1 Remember.** Find Deniz's memories in the order they happened (6, 9 and 12 years old) and carry them to the heart, one at a time. Two shades hunt you. A touch costs one clarity and sends the memory back. You have three.
 
-| Key | Action |
-| --- | --- |
-| WASD, mouse, Shift | Move, look, sprint |
-| 1-5 | Pick BFS, UCS, Greedy, A* or DFS. In Remember this sets the shades' planner |
-| Click | Scan (Protect) |
-| Tab | See what the AI plans. Costs energy |
-| T | Remember: turn the shades' teamwork on or off. Protect: change the shade's search. Both restart the round |
-| F1 | Presenter mode: the plan view is free |
-| Enter | Skip the intro, the ending or training |
-| Esc, R, M | Pause, restart, menu |
+**2 Protect.** Four shades come one after another. Each takes one memory at a time to a rift. Catch it before it delivers two. You see three tiles around you, plus the first 25 tiles your search reaches when you scan. The mode opens with a short training.
+
+| Key | Remember | Protect |
+| --- | --- | --- |
+| WASD or arrows, Shift | Move, sprint (shades nearby hear it) | Move, sprint |
+| Mouse | Look | Look and aim the mark |
+| Click or Space | | Scan |
+| 1-5, Q / E, wheel | The search both shades use | The search your scan uses |
+| Tab (hold) | Show both shades' plans. Costs energy | Show the shade's plan. Costs energy |
+| T | Teamwork on or off, restarts the run | Change the shade's search, restarts the round |
+| F1 | Presenter mode: Tab is free | Same |
+| Enter | Skip the intro or the ending | Skip the training |
+| Esc or P, R, M | Pause, restart, menu (from pause or results) | Same |
 
 ## How the AI works
 
-The AI never sees the 3D world. It works on a 25 by 17 grid of tiles in three steps: notice (line of sight, running heard nearby), decide (a finite state machine) and find a path (one of five hand-written searches).
+The AI never sees the 3D world. It works on a 25 by 17 grid of tiles in three steps: notice, decide, find a path. Deciding is a finite state machine. Finding a path is one of five hand-written searches: BFS, DFS, UCS, Greedy or A*.
 
-- `scripts/grid.gd`: the map, sight and the five searches
-- `scripts/squad.gd`: the two hunting shades. One checks the last sighting, the other cuts off the route
-- `scripts/thief.gd`: the stealing shade. Sneak, flee, hide
-- `scripts/main.gd`: rules, input and camera
-- `scripts/story.gd`: the intro and the ending
-- `scripts/world.gd`: walls, floor, memories and fog
+### The hunting shades
 
-All models come from code. `tools/sculpt.py` (needs numpy) turns formulas into the meshes in `models/`. Sounds are synthesised when the game starts.
+Each patrols, chases what it sees and checks the last place it noticed you. It sees four tiles along open corridors and hears running within five steps. With teamwork on, both share every clue. One follows it and sends out a BFS pulse. The other heads for the first tile on your likely route that it can reach before you.
+
+In `tests/teamwork.gd` a simulated player finished 38 of 120 runs against shades that hunt alone and 14 of 120 against shades that share what they see.
+
+![Both shades' plans seen from above](docs/09_teamwork_plan.png)
+
+### The stealing shade
+
+It sneaks to a memory, carries it to a rift, flees when it sees you and hides before going back to work. In flight it only picks tiles it can reach before you. If you get within three steps, it may slip through a wall to a corridor farther from you. After 30 seconds without progress, or four sightings, it switches to A* until it reaches its goal.
+
+| Round | Search | Speed | Sprint | Wall slips | Win rate |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Greedy | +10% | 6 s | 2 | 67% |
+| 2 | DFS | +20% | 8 s | 2 | 70% |
+| 3 | BFS | +20% | 8 s | 2 | 55% |
+| 4 | A* | +25% | 9 s | 0 | 42% |
+
+The win rate is for a simulated player that scans and chases, from `tests/balance.gd`. Speed is compared with the base values in `scripts/thief.gd`.
+
+![A shade slipping through a wall](docs/19_slip.png)
+
+## Code
+
+- `scripts/grid.gd`: the map, line of sight and the five searches. Godot's built-in pathfinding is not used
+- `scripts/squad.gd`: the two hunting shades, shared clues and interception
+- `scripts/thief.gd`: the stealing shade
+- `scripts/level.gd`, `scripts/rules.gd`: the map, memories, difficulty and balance numbers
+- `scripts/main.gd`: rounds, input and camera
+- `scripts/story.gd`: the title, the intro and the ending
+- `scripts/world.gd`: walls, floor, the heart and fog of war
+- `scripts/deniz.gd`, `scripts/shade.gd`, `scripts/memory.gd`: the characters and the memories
+- `scripts/hud.gd`, `scripts/sound.gd`: the interface and the sound
+- `shaders/`: everything that glows, ripples or fades
+- `tools/sculpt.py`: turns formulas into the meshes in `models/` (needs numpy)
+
+There are no downloaded models or sounds. Sounds are synthesised when the game starts.
 
 ## Tests
 
 ```bash
-godot --headless --path . -s tests/run_tests.gd
-godot --headless --path . -s tests/keys.gd
-godot --headless --path . -s tests/playthrough.gd -- protect
-godot --headless --path . -s tests/playthrough.gd -- recall
-godot --headless --path . -s tests/teamwork.gd
+godot --headless --path . -s tests/run_tests.gd               # searches match the browser version, AI rules
+godot --headless --path . -s tests/keys.gd                    # every key does its job
+godot --headless --path . -s tests/playthrough.gd -- protect  # a bot plays the training and four rounds
+godot --headless --path . -s tests/playthrough.gd -- recall   # a bot plays ten Remember runs
+godot --headless --path . -s tests/teamwork.gd                # teamwork off and on
+godot --headless --path . -s tests/balance.gd                 # win rates for three play styles
 ```
-
-In `teamwork.gd` a simulated player finished 38 of 120 runs against shades that hunt alone and 14 of 120 against shades that share what they see.

@@ -1,58 +1,76 @@
-# Where You Where · Team Overview
+# Memory Heist · Team Overview
 
-**Current progress build 0.5**
+Memory Heist is our final game for Artificial Intelligence in Game Programming. Something is stealing Deniz's memories. You go into his mind and take them back. It is made with Godot 4.8 and lives in [memory-heist](memory-heist/).
 
-Where You Where is a browser-based stealth game for our Artificial Intelligence in Game Programming course. You explore a 21 × 13 research facility, collect a key, and reach the exit while avoiding two AI hunters. The AI chooses where each hunter should go based on what it can see and remember. A search algorithm then finds a route to that target.
+## The two modes
 
-## How to play
+**Remember.** Three memories have to go back to the heart in the order they happened: the puppy (age 6), the birthday (9) and the house with the blue door (12). You carry one at a time. Two shades hunt you. If one touches you, the memory slips back to its place and you lose one of three clarity points.
 
-Keep `index.html`, `style.css`, `game.js`, and `search.js` in the same folder and open `index.html` in a browser. The game runs offline.
+**Protect.** Four shades come one after another. Each takes a memory to a rift, then comes back for the next. Catch it before it delivers two. The map is dark: you see three tiles around you, and clicking lights the first 25 tiles your chosen search looks at.
 
-- Move with **WASD** or the arrow keys. Hold **Shift** to sprint. You have **eight sprint steps** per run.
-- Collect **K**, the lab key, to unlock **E**, the exit. Taking the key triggers the alarm and summons the second hunter.
-- Reach the exit to win. Sharing a tile with either hunter ends the run.
-- Press **P** to pause or resume and **R** to restart the main game.
+## Whose algorithm is it?
 
-Floor and grass cost **1** per tile, mud costs **3**, and water costs **5**. Heavy terrain also slows movement. The latest map has a muddy side passage and extra turns on the right, so players can choose where to spend sprint and where to break line of sight.
+The cards at the bottom of the screen mean different things in each mode.
 
-## What the hunters do
+| | Cards 1-5 | Top right |
+| --- | --- | --- |
+| Remember | The planner both hunting shades use | What each shade is doing, and whether teamwork is on |
+| Protect | Your own scan | The shade's search, what it is doing and its wall slips left |
 
-| Hunter | When it appears | Patrol area | Sight range |
-| --- | --- | --- | --- |
-| **H**, purple primary hunter | At the start | Lab and central passages, then closer to the exit after the alarm | 6 tiles before the alarm, 8 after |
-| **R**, orange reinforcement | When the alarm starts | Lower passages | 5 tiles |
+In Protect the shades use Greedy, DFS, BFS and A*, in that order. **T** gives the current shade a different one.
 
-Hunters see straight along the four directions of the grid. Walls block their sight. Each hunter has its own last seen location and switches between three states.
+## How a shade thinks
 
-- **PATROL** — Move toward the next waypoint. We placed these waypoints by hand to spread the hunters across different escape routes.
-- **CHASE** — If the player is visible, target their current tile.
-- **LAST SEEN** — If the player disappears around a corner, go to the last tile where they were visible. If the hunter sees them again, it resumes the chase. If it reaches the tile and the player stays hidden, it returns to patrol.
+The AI does not see the 3D world. It works on a 25 × 17 grid, in three steps:
 
-## Where the algorithms are used
+1. **Notice.** It sees along straight corridors and walls block its view. Hunting shades also hear running within five steps.
+2. **Decide.** A finite state machine picks the goal.
+3. **Find a path.** A search algorithm picks the way there.
 
-**A\*** is the default. The **Hunter algorithm** menu changes the route planner for both hunters. Their current behavior determines the target, and the selected algorithm determines how they get there. The game implements **BFS**, **DFS**, **Uniform-Cost Search**, **Greedy Best-First Search**, and **A\*** in JavaScript.
+| Hunting shade (Remember) | What it does |
+| --- | --- |
+| PATROL | Walks its waypoints |
+| CHASE | Sees you and follows |
+| LAST SEEN | Goes to where you were last noticed, then sends out a BFS pulse and checks nearby corridors |
+| CUT OFF | Got a message from the other shade and heads for a tile on your likely route |
 
-**Show search** displays the original hunter’s route and both hunters’ sight. **Algorithm comparison** measures routes from the original hunter to the player. **Pause & compare** freezes the current positions. Clicking an algorithm in the table previews its route, while the **Hunter algorithm** menu controls the planner used in play.
+| Stealing shade (Protect) | What it does |
+| --- | --- |
+| Sneak | Goes for a memory, then carries it to a rift |
+| Flee | Saw you. Runs to a tile it can reach before you, and may slip through a wall |
+| Hide | Waits a moment, then goes back to work |
 
-### Opening-position comparison
+## The five searches
 
-All five runs use the same maze, start, and goal. **Path cost** is the sum of the terrain costs of the tiles entered. **Expanded** counts the tiles whose neighbors were examined, excluding the goal.
+All five are our own code in `memory-heist/scripts/grid.gd`. Godot's built-in pathfinding is not used. Floor and grass cost 1, mud 3, water 5.
 
-| Algorithm | Steps | Path cost | Expanded |
-| --- | ---: | ---: | ---: |
-| BFS | 16 | 36 | 72 |
-| DFS | 70 | 92 | 120 |
-| Uniform-Cost Search | 24 | 26 | 102 |
-| Greedy Best-First Search | 16 | 36 | 18 |
-| A\* | 24 | 26 | 42 |
+| Search | How it picks the next tile | In the game |
+| --- | --- | --- |
+| BFS | Fewest steps from the start | Shortest route in tiles, walks through water |
+| DFS | Follows one corridor to its end | Wanders a lot |
+| UCS | Lowest cost so far | Cheapest route, looks at many tiles |
+| Greedy | Looks closest to the goal | Fast, but walls fool it |
+| A* | Cost so far plus estimated distance | Cheapest route with fewer tiles checked |
 
-In this setup, BFS takes a shorter route through water. A* uses the cost so far plus Manhattan distance to the goal. It goes around the water and saves **10 cost units**.
+## Teamwork
 
-## Two-minute live demo
+With teamwork on, a shade that notices you tells the other. One follows, the other works out your likely route with A* and gets in front of you. With teamwork off, each acts only on what it noticed itself. **T** switches it in Remember and restarts the run.
 
-1. Click **Try sight demo**. Press **Down** once and wait. The hunter goes to the last seen tile, looks down the side corridor, sees you again, and catches you.
-2. Click **Try sight demo** again. Press **Down** twice, then **Right** once. The hunter reaches the same corner and returns to patrol while you stay out of sight.
+We simulated 120 runs each way. The simulated player finished 38 runs against shades working alone and 14 against shades that share.
 
-## Planned for the final build
+## Two-minute demo
 
-We want the hunters to share a last sighting. One would search nearby corridors while the other covers a junction the player could use to escape. For the final demo, we can run the same escape route with independent patrols and then with coordination to show how sharing information changes the pursuit.
+1. Press **1** and watch the intro, or skip it with Enter. Press **F1** so the plan view is free.
+2. Let a shade see you, turn a corner and hold **Tab**. One route goes to where you were, the other in front of you.
+3. Press **T** to turn teamwork off and do the same again.
+4. Press **Esc**, then **M**, then **2**. Skip the training with Enter, hold **Tab** to see the shade's route, and press **T** to give it another algorithm.
+
+## Technology
+
+| What | Used for |
+| --- | --- |
+| Godot 4.8 | 3D, light, collisions, input and sound playback |
+| GDScript | All game rules and AI |
+| Shaders | Fog of war, the walls, the scan light, eyes and the shades |
+| Python and numpy | Sculpting the characters from formulas, before the game runs |
+| JavaScript | The first browser prototype, and the reference results the searches are tested against |
