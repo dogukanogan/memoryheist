@@ -1,0 +1,66 @@
+extends SceneTree
+## Presses the real keys and checks each one does its job.
+## godot --headless --path . -s tests/keys.gd
+
+var game
+var failures := 0
+
+
+func _initialize() -> void:
+	run()
+
+
+func press(key: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.keycode = key
+		event.pressed = down
+		Input.parse_input_event(event)
+		await create_timer(0.05).timeout
+
+
+func check(ok: bool, label: String) -> void:
+	print(("ok    " if ok else "FAIL  ") + label)
+	failures += int(not ok)
+
+
+func run() -> void:
+	game = load("res://main.tscn").instantiate()
+	game.set_meta("scripted", true)
+	root.add_child(game)
+	await create_timer(0.3).timeout
+	await press(KEY_1)
+	check(game.state == game.PLAY and game.mode == "guard" and game.lesson == 1, "1 starts guard mode with training")
+	await press(KEY_4)
+	check(game.algorithm == "astar", "4 picks A*")
+	await press(KEY_ENTER)
+	check(game.lesson == 0 and game.state == game.PLAY, "Enter skips training")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	var before: float = game.energy
+	Input.parse_input_event(click)
+	await create_timer(0.05).timeout
+	check(game.energy < before, "click scans")
+	await press(KEY_ESCAPE)
+	check(game.state == game.PAUSED, "Esc pauses")
+	await press(KEY_ESCAPE)
+	check(game.state == game.PLAY, "Esc resumes")
+	await press(KEY_ESCAPE)
+	await press(KEY_M)
+	check(game.state == game.TITLE, "M returns to the menu")
+	await press(KEY_2)
+	check(game.state == game.PLAY and game.mode == "escape", "2 starts escape mode")
+	await press(KEY_T)
+	check(not game.teamwork and not game.squad.together and game.time < 0.5, "T turns teamwork off and restarts")
+	await press(KEY_1)
+	check(game.squad.algorithm == "bfs", "1 switches the hunters to BFS")
+	await press(KEY_F1)
+	check(game.presenter, "F1 turns presenter mode on")
+	await press(KEY_R)
+	check(game.state == game.PLAY and game.time < 0.5, "R restarts")
+	await press(KEY_ESCAPE)
+	await press(KEY_M)
+	check(game.state == game.TITLE and game.mode == "guard", "M leaves escape mode")
+	quit(1 if failures else 0)
