@@ -8,7 +8,7 @@ Open `project.godot` in Godot 4.8 and press F5. On a Mac with Godot in Applicati
 
 ## Two modes
 
-**1 Remember.** Find Deniz's memories in the order they happened (6, 9 and 12 years old) and carry them to the heart, one at a time. Two shades hunt you. A touch costs one clarity and sends the memory back. You have three.
+**1 Remember.** Find Oğuz's memories in the order they happened (6, 9 and 12 years old) and carry them to the heart, one at a time. Two shades hunt you. A touch costs one clarity and sends the memory back. You have three.
 
 **2 Protect.** Four shades come one after another. Each takes one memory at a time to a rift. Catch it before it delivers two. You see three tiles around you, plus the first 25 tiles your search reaches when you scan. The mode opens with a short training.
 
@@ -18,9 +18,9 @@ Open `project.godot` in Godot 4.8 and press F5. On a Mac with Godot in Applicati
 | Mouse | Look | Look and aim the mark |
 | Click or Space | | Scan |
 | 1-5, Q / E, wheel | The search both shades use | The search your scan uses |
-| Tab (hold) | Show both shades' plans. Costs energy | Show the shade's plan. Costs energy |
+| Tab (hold) | Look at both shades' plans. Two looks a run, two seconds each | Look at the shade's plan. Two looks a round, two seconds each |
 | T | Teamwork on or off, restarts the run | Change the shade's search, restarts the round |
-| F1 | Presenter mode: Tab is free | Same |
+| F1 | Presenter mode: Tab is unlimited | Same |
 | Enter | Skip the intro or the ending | Skip the training |
 | Esc or P, R, M | Pause, restart, menu (from pause or results) | Same |
 
@@ -51,6 +51,10 @@ The win rate is for a simulated player that scans and chases, from `tests/balanc
 
 ![A shade slipping through a wall](docs/19_slip.png)
 
+### Hearing them
+
+Sounds come from where the shade is, heard from where Oğuz stands and the way the camera looks. The closer it is, the louder. Behind you it sounds muffled. Headphones help a lot.
+
 ## Code
 
 - `scripts/grid.gd`: the map, line of sight and the five searches. Godot's built-in pathfinding is not used
@@ -60,7 +64,7 @@ The win rate is for a simulated player that scans and chases, from `tests/balanc
 - `scripts/main.gd`: rounds, input and camera
 - `scripts/story.gd`: the title, the intro and the ending
 - `scripts/world.gd`: walls, floor, the heart and fog of war
-- `scripts/deniz.gd`, `scripts/shade.gd`, `scripts/memory.gd`: the characters and the memories
+- `scripts/oguz.gd`, `scripts/shade.gd`, `scripts/memory.gd`: the characters and the memories
 - `scripts/hud.gd`, `scripts/sound.gd`: the interface and the sound
 - `shaders/`: everything that glows, ripples or fades
 - `tools/sculpt.py`: turns formulas into the meshes in `models/` (needs numpy)

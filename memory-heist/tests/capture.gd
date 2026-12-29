@@ -80,11 +80,13 @@ func play() -> void:
 	await shot("08_seen")
 	game.player.position = game.Level.center(game.grid, game.grid.at(13, 7))
 	await wait(0.4)
+	game.presenter = true
 	Input.action_press("plan")
 	await wait(0.9)
 	await shot("09_teamwork_plan")
 	print("modes: ", game.squad.hunters.map(func(h): return h.mode), " clarity ", game.clarity)
 	Input.action_release("plan")
+	game.presenter = false
 	game.trained = true
 	game.play_mode("protect")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -114,10 +116,12 @@ func play() -> void:
 	game.thief.next = game.thief.tile
 	game.thief.path.clear()
 	game.thief.mode = "sneak"
+	game.presenter = true
 	Input.action_press("plan")
 	await wait(1.0)
 	await shot("17_rift")
 	Input.action_release("plan")
+	game.presenter = false
 	await wait(3.0)
 	print("delivered ", game.thief.delivered, "  now ", game.thief.mode, " carrying ", game.thief.carrying)
 	await shot("18_lost")

@@ -8,7 +8,7 @@ const Rules = preload("res://scripts/rules.gd")
 const Thief = preload("res://scripts/thief.gd")
 const World = preload("res://scripts/world.gd")
 const Shade = preload("res://scripts/shade.gd")
-const Deniz = preload("res://scripts/deniz.gd")
+const Oguz = preload("res://scripts/oguz.gd")
 const Memory = preload("res://scripts/memory.gd")
 const Story = preload("res://scripts/story.gd")
 const Hud = preload("res://scripts/hud.gd")
@@ -34,7 +34,9 @@ const LESSONS := [
 const HUNTER_COLORS := [Color(0.62, 0.34, 1.0), Color(0.10, 0.88, 0.72)]
 const CLARITY := 3
 const HUNTER_STATES := {"patrol": "PATROL", "chase": "CHASE", "search": "LAST SEEN", "cutoff": "CUT OFF"}
-const PLAN_DRAIN := 12.0
+## Tab: how many looks at the plan a round allows, and how long each one lasts.
+const LOOKS := 2
+const LOOK_SECONDS := 2.0
 const RECALL_WALK := 4.2
 const RECALL_SPRINT := 6.6
 
@@ -67,9 +69,11 @@ var slowed := 0.0
 ## Training step, 0 when the real round is on.
 var lesson := 0
 var trained := false
-## Presenter mode: the plan view costs no energy.
+## Presenter mode: looks at the plan are unlimited.
 var presenter := false
 var planning := false
+var looks := LOOKS
+var _look_left := 0.0
 var _plan_blend := 0.0
 var _plan_lines: Array = []
 var _plan_clock := 0.0
@@ -171,7 +175,7 @@ func _load_round() -> void:
 	world = World.new()
 	add_child(world)
 	world.setup(grid, mode == "recall")
-	player_model = Deniz.new()
+	player_model = Oguz.new()
 	player_model.build(2.2)
 	player_model.become_player()
 	player.add_child(player_model)
@@ -199,6 +203,8 @@ func _load_round() -> void:
 	_falling = false
 	slowed = 0.0
 	planning = false
+	looks = LOOKS
+	_look_left = 0.0
 	_plan_blend = 0.0
 	yaw = 0.0
 	pitch = 0.42
@@ -229,7 +235,7 @@ func show_title() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_marker.hide()
 	hud.panel("ARTIFICIAL INTELLIGENCE IN GAME PROGRAMMING", GAME_NAME,
-		"Something is stealing Deniz's memories. Go into his mind and take them back.\n\n1    REMEMBER.  Bring three stolen memories back to the heart while the Forgetting hunts you.\n2    PROTECT.  Shades come to steal them. You see only what your search algorithm reaches.",
+		"Something is stealing Oğuz's memories. Go into his mind and take them back.\n\n1    REMEMBER.  Bring three stolen memories back to the heart while the Forgetting hunts you.\n2    PROTECT.  Shades come to steal them. You see only what your search algorithm reaches.",
 		"Press 1 or 2", Color(1.0, 0.68, 0.45))
 
 
@@ -340,7 +346,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.toast("The shade now thinks with %s." % Hud.INFO[minds[round_index]].name, Hud.INFO[minds[round_index]].color)
 		elif event.is_action_pressed("presenter"):
 			presenter = not presenter
-			hud.toast("Presenter mode %s" % ("on: plan view is free" if presenter else "off"))
+			hud.toast("Presenter mode %s" % ("on: Tab is unlimited" if presenter else "off"))
 		elif event.is_action_pressed("confirm") and lesson > 0:
 			_end_training()
 		else:
@@ -451,7 +457,7 @@ func set_paused(on: bool) -> void:
 	if on and state == PLAY:
 		state = PAUSED
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		hud.panel("DEEP BREATH", "PAUSED", "Mouse  aim      Click  scan      1-5  algorithm\nWASD  move      Shift  sprint      R  restart the round\nTab  show the AI's plan","Press Enter to continue, M for the menu", Hud.INFO.astar.color)
+		hud.panel("DEEP BREATH", "PAUSED", "Mouse  aim      Click  scan      1-5  algorithm\nWASD  move      Shift  sprint      R  restart the round\nTab  a short look at the AI's plan, %d a round" % LOOKS,"Press Enter to continue, M for the menu", Hud.INFO.astar.color)
 	elif not on and state == PAUSED:
 		state = PLAY
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -525,9 +531,7 @@ func _physics_process(delta: float) -> void:
 		_exhausted = false
 	var sprint := Input.is_action_pressed("sprint") and wish.length() > 0.1 and not _exhausted
 	energy = clampf(energy + (-Rules.SPRINT_DRAIN if sprint else Rules.ENERGY_REGEN) * delta, 0.0, Rules.ENERGY_MAX)
-	planning = Input.is_action_pressed("plan") and (presenter or energy > 1.0)
-	if planning and not presenter:
-		energy = maxf(0.0, energy - (PLAN_DRAIN + Rules.ENERGY_REGEN) * delta)
+	_look(delta)
 	slowed = maxf(0.0, slowed - delta)
 	var walk := Rules.WALK_SPEED if mode == "protect" else RECALL_WALK
 	var run := Rules.SPRINT_SPEED if mode == "protect" else RECALL_SPRINT
@@ -537,7 +541,7 @@ func _physics_process(delta: float) -> void:
 	player.position.y = 0.0
 	player_model.face(player.velocity if player.velocity.length() > 0.4 else Vector3.ZERO, delta)
 	if player_model.animate(player.velocity.length(), delta):
-		sound.play("step", randf_range(0.9, 1.1), -13.0)
+		sound.step(-7.0 if sprint else -10.0)
 
 	var here := player_tile()
 	if mode == "recall":
@@ -564,6 +568,20 @@ func _physics_process(delta: float) -> void:
 			hud.toast("Training done. A real shade is inside now.")
 		elif lesson == 0:
 			_finish(true)
+
+
+## A look starts with a fresh press of Tab and ends on release or when its time is up.
+func _look(delta: float) -> void:
+	_look_left = maxf(0.0, _look_left - delta) if Input.is_action_pressed("plan") else 0.0
+	if Input.is_action_just_pressed("plan") and not presenter:
+		if looks > 0:
+			looks -= 1
+			_look_left = LOOK_SECONDS
+			hud.toast("Last look" if looks == 0 else "%d look left" % looks if looks == 1 else "%d looks left" % looks)
+		else:
+			sound.play("denied")
+			hud.toast("No looks left this round", Color(1.0, 0.45, 0.36))
+	planning = Input.is_action_pressed("plan") and (presenter or _look_left > 0.0)
 
 
 func _step_recall(delta: float, here: int, sprint: bool) -> void:
@@ -639,7 +657,7 @@ func _place_memory() -> void:
 	hud.toast("%d of 3 are back. The next beam is lit." % placed, memory.color.lerp(Color.WHITE, 0.4))
 
 
-## A shade got him. The memory slips back and Deniz wakes at the heart, a little less clear.
+## A shade got him. The memory slips back and Oğuz wakes at the heart, a little less clear.
 func _touched() -> void:
 	clarity -= 1
 	_shake = 0.6
@@ -677,7 +695,7 @@ func _draw_hunters(delta: float) -> void:
 		model.position = spot
 		model.face(travel, delta)
 		if model.animate(minf(travel.length() / maxf(delta, 0.0001), 8.0), delta) and state == PLAY:
-			sound.play_at("step", spot, 2.0)
+			sound.play_at("rasp", spot, 2.0, 1.12 if i == 0 else 0.84)
 		model.highlight(0.0 if _falling else 0.75 * _plan_blend)
 		var glow: Color = (Color(1.0, 0.10, 0.12) if hunter.mode == "chase" else HUNTER_COLORS[i]).srgb_to_linear() * 0.55
 		for tile in grid.visible_cells(hunter.tile, squad.sight):
@@ -788,7 +806,7 @@ func _finish(caught: bool) -> void:
 			"Press Enter for the next shade, M for the menu", Hud.INFO.ucs.color)
 
 
-## Steps Deniz back so both figures read clearly in the result shot.
+## Steps Oğuz back so both figures read clearly in the result shot.
 func _stage_arrest() -> void:
 	var spot: Vector3 = thief.world_position()
 	var best := Vector3.BACK
@@ -804,6 +822,10 @@ func _stage_arrest() -> void:
 	player.position = spot + best * 1.7
 	player.velocity = Vector3.ZERO
 	_arrest_side = best
+
+
+func _looks_text() -> String:
+	return "unlimited" if presenter else str(looks)
 
 
 func _clock_text(seconds: float) -> String:
@@ -822,6 +844,7 @@ func _process(delta: float) -> void:
 	var finished := state == CAUGHT or state == ESCAPED or state == COMPLETE
 	world.reveal = move_toward(world.reveal, 0.85 if finished or state == STORY else 0.42 * _plan_blend, delta * (0.7 if state != PLAY else 1.6))
 	world.update_fog(delta, view)
+	sound.listen(player.position, camera.global_basis)
 	if mode == "protect":
 		_draw_thief(delta, view, finished)
 	else:
@@ -845,7 +868,7 @@ func _process(delta: float) -> void:
 			_aim()
 		var where: Vector2 = get_viewport().get_visible_rect().size * Vector2(0.5, CROSS_HEIGHT)
 		if mode == "recall":
-			hud.refresh(delta, energy, 20.0, "Remembered %d of 3     Clarity %d of %d     %s" % [placed, clarity, CLARITY, _clock_text(time)],
+			hud.refresh(delta, energy, 20.0, "Remembered %d of 3     Clarity %d of %d     Tab looks %s     %s" % [placed, clarity, CLARITY, _looks_text(), _clock_text(time)],
 				"Carry it to the heart" if carrying else "Find:  " + Level.MEMORIES[placed].name, Vector2(-100, -100), _danger)
 			sound.tension(_danger, delta)
 			return
@@ -855,7 +878,7 @@ func _process(delta: float) -> void:
 		elif thief.carrying:
 			objective = "Stop it before a rift!"
 		_show_shade()
-		hud.refresh(delta, energy, Rules.scan_cost(Rules.SCAN_TILES), "Shade %d of 4     %s" % [round_index + 1, _clock_text(time)],
+		hud.refresh(delta, energy, Rules.scan_cost(Rules.SCAN_TILES), "Shade %d of 4     Tab looks %s     %s" % [round_index + 1, _looks_text(), _clock_text(time)],
 			objective, where, _danger)
 	sound.tension(_danger if state == PLAY else 0.0, delta)
 
@@ -898,7 +921,7 @@ func _draw_thief(delta: float, view: Dictionary, finished: bool) -> void:
 	shade_model.face(travel, delta)
 	var speed := 0.0 if finished or delta <= 0.0 else minf(travel.length() / delta, 8.0)
 	if shade_model.animate(speed, delta) and state == PLAY:
-		sound.play_at("whisper", spot, -4.0 if thief.mode == "flee" else -12.0)
+		sound.play_at("whisper", spot, 4.0 if thief.mode == "flee" else -2.0)
 	shade_model.slip(thief.slipping, delta)
 	shade_model.highlight(maxf(1.0 if thief.slipping else clampf(thief.marked, 0.0, 1.0) * 0.9, 0.7 * _plan_blend))
 	var chase: bool = view.has(thief.tile) and state == PLAY

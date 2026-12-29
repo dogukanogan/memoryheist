@@ -2,9 +2,9 @@
 
 A stealth game set inside a mind whose memories are being stolen, made for an Artificial Intelligence in Game Programming course.
 
-![Deniz on the title screen, with his memories circling him](memory-heist/docs/01_title.png)
+![Oğuz on the title screen, with his memories circling him](memory-heist/docs/01_title.png)
 
-Something is stealing Deniz's memories. You go into his head, find them in the order they happened and carry them back to the heart, while the Forgetting hunts you. Built with Godot 4.8 in [memory-heist](memory-heist/).
+Something is stealing Oğuz's memories. You go into his head, find them in the order they happened and carry them back to the heart, while the Forgetting hunts you. Built with Godot 4.8 in [memory-heist](memory-heist/).
 
 - **Remember:** carry three memories to the heart, one at a time. Two shades hunt you and share what they see: one checks your last position, the other cuts off your route.
 - **Protect:** four shades come one after another to steal the memories, each thinking with a different search algorithm and each harder than the last. You see only a few tiles around you and the tiles your own search reaches.

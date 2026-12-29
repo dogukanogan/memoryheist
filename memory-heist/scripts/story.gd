@@ -1,10 +1,10 @@
 extends Node3D
-## The film around the game: the title shot, the way into Deniz's head and the ending.
+## The film around the game: the title shot, the way into Oğuz's head and the ending.
 ## One clock drives each scene, so a scene can be skipped or tested at any moment.
 
 const Level = preload("res://scripts/level.gd")
 const Memory = preload("res://scripts/memory.gd")
-const Deniz = preload("res://scripts/deniz.gd")
+const Oguz = preload("res://scripts/oguz.gd")
 
 const STAGE := Vector3(0, 300, 0)
 const TUNNEL := Vector3(0, 300, 400)
@@ -15,12 +15,12 @@ const ENDING_END := 15.4
 
 var scene := ""
 var clock := 0.0
-var hero: Deniz
+var hero: Oguz
 var _bubbles: Array = []
 var _backdrop: ShaderMaterial
 var _tunnel: ShaderMaterial
 var _pieces: Array[Node3D] = []
-var _child: Deniz
+var _child: Oguz
 var _sparks: Array[MeshInstance3D] = []
 var _key: SpotLight3D
 var _world
@@ -66,7 +66,7 @@ func _build_stage() -> void:
 	_backdrop = ShaderMaterial.new()
 	_backdrop.shader = load("res://shaders/backdrop.gdshader")
 	_sky(STAGE)
-	hero = Deniz.new()
+	hero = Oguz.new()
 	hero.position = STAGE
 	add_child(hero)
 	var face := STAGE + Vector3(0, 3.8, 0)
@@ -135,7 +135,7 @@ func _build_island() -> void:
 	puppy.scale = Vector3.ONE * 0.95
 	puppy.position = Vector3(-0.25, 0.0, 1.55)
 	puppy.rotation.y = 0.45
-	_child = Deniz.new()
+	_child = Oguz.new()
 	_child.build(1.75)
 	_child.position = Vector3(0.62, 0.0, 1.35)
 	_child.rotation.y = 0.15
@@ -235,7 +235,7 @@ func _intro(camera: Camera3D) -> bool:
 	if clock < 7.6:
 		_orbit(2.0, 4.45, 0.75)
 		if _cue(0.2):
-			_hud.caption("This is Deniz.")
+			_hud.caption("This is Oğuz.")
 		if _cue(2.5):
 			_hud.caption("Lately, something has been stealing his memories.")
 		if _cue(5.4):
@@ -280,7 +280,7 @@ func _intro(camera: Camera3D) -> bool:
 	return clock >= INTRO_END
 
 
-## The heart gathers the memories, they build the island, Deniz wakes.
+## The heart gathers the memories, they build the island, Oğuz wakes.
 func _ending(camera: Camera3D) -> bool:
 	var white := Color(1.0, 0.95, 0.88)
 	if clock < 3.0:

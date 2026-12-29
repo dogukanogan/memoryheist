@@ -1,6 +1,6 @@
 # Memory Heist · Team Overview
 
-Memory Heist is our final game for Artificial Intelligence in Game Programming. Something is stealing Deniz's memories. You go into his mind and take them back. It is made with Godot 4.8 and lives in [memory-heist](memory-heist/).
+Memory Heist is our final game for Artificial Intelligence in Game Programming. Something is stealing Oğuz's memories. You go into his mind and take them back. It is made with Godot 4.8 and lives in [memory-heist](memory-heist/).
 
 ## The two modes
 
@@ -60,7 +60,7 @@ We simulated 120 runs each way. The simulated player finished 38 runs against sh
 
 ## Two-minute demo
 
-1. Press **1** and watch the intro, or skip it with Enter. Press **F1** so the plan view is free.
+1. Press **1** and watch the intro, or skip it with Enter. Press **F1** so Tab is unlimited.
 2. Let a shade see you, turn a corner and hold **Tab**. One route goes to where you were, the other in front of you.
 3. Press **T** to turn teamwork off and do the same again.
 4. Press **Esc**, then **M**, then **2**. Skip the training with Enter, hold **Tab** to see the shade's route, and press **T** to give it another algorithm.

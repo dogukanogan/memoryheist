@@ -1,8 +1,8 @@
 extends Node3D
-## Deniz: the person whose mind this is. The same figure plays the intro and walks the maze.
-## Built from models/deniz.glb, which tools/sculpt.py generates.
+## Oğuz: the person whose mind this is. The same figure plays the intro and walks the maze.
+## Built from models/oguz.glb, which tools/sculpt.py generates.
 
-const Model = preload("res://models/deniz.glb")
+const Model = preload("res://models/oguz.glb")
 const FEET := 4.0
 
 var figure: Node3D

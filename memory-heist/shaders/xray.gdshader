@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, blend_add, depth_test_disabled, depth_draw_never, shadows_disabled;
-// Shade: glows through walls while a scan holds it. Deniz: outline only where a wall hides him.
+// Shade: glows through walls while a scan holds it. Oğuz: outline only where a wall hides him.
 uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
 uniform bool hidden_only = false;
 uniform vec3 tint : source_color = vec3(1.0, 0.2, 0.5);

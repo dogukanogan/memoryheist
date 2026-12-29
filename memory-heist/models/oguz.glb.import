@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dinskhddshcmv"
-path="res://.godot/imported/deniz.glb-c2c2b7f0db0689ee8a8e03238465c757.scn"
+path="res://.godot/imported/oguz.glb-95eec723237e38ee857c628555ab63c9.scn"
 
 [deps]
 
-source_file="res://models/deniz.glb"
-dest_files=["res://.godot/imported/deniz.glb-c2c2b7f0db0689ee8a8e03238465c757.scn"]
+source_file="res://models/oguz.glb"
+dest_files=["res://.godot/imported/oguz.glb-95eec723237e38ee857c628555ab63c9.scn"]
 
 [params]
 

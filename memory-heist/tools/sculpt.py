@@ -159,7 +159,7 @@ def write_glb(name, parts):
     print(f"{name}: {len(parts)} parts, {total} triangles, {size // 1024} KB")
 
 
-# --- Deniz. The head is about one unit in radius and faces +Z ---
+# --- Oğuz. The head is about one unit in radius and faces +Z ---
 def skin(p):
     q = mirror(p)
     d = egg(p, (0, 0.05, 0), (0.90, 0.95, 0.86))
@@ -316,7 +316,7 @@ def rounded(p):
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    write_glb("deniz.glb", {
+    write_glb("oguz.glb", {
         "skin": mesh(skin, (-1.3, -1.6, -1.1), (1.3, 1.2, 1.25), 0.035),
         "hair": mesh(hair, (-1.4, -0.5, -1.3), (1.6, 1.8, 1.35), 0.028),
         "hood": mesh(hood, (-1.5, -1.6, -1.6), (1.5, 1.6, 1.0), 0.040),
