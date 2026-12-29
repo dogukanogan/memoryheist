@@ -103,6 +103,8 @@ var _arrest_side := Vector3.BACK
 
 func _ready() -> void:
 	_bind_keys()
+	# Godot adds "(DEBUG)" to the title when a project runs from the editor build. Set it plainly.
+	DisplayServer.window_set_title("Memory Heist")
 	grid = Grid.new(Level.ROWS)
 	sound = Sound.new()
 	add_child(sound)
