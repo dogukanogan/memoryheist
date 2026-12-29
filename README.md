@@ -20,6 +20,7 @@ To play, install [Godot 4.8](https://godotengine.org/download), then import `mem
 ## In this repository
 
 - [memory-heist](memory-heist/): the final game.
+- [poster](poster/Memory_Heist_Poster.pdf): the project poster (A0).
 - [TEAM_GAME_OVERVIEW.md](TEAM_GAME_OVERVIEW.md): how the game and its AI work, in plain words.
 - [where-you-where-3d](where-you-where-3d/): the first 3D version, set in a vault with a guard and a thief.
 - [index.html](index.html): the browser prototype the project started from, under the name Where You Where. Its guide is in [docs/BROWSER_PROTOTYPE.md](docs/BROWSER_PROTOTYPE.md).
